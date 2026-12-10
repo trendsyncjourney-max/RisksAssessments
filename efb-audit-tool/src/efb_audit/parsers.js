@@ -120,7 +120,18 @@ export function parseFsi(text) {
     if (username == null || String(username).trim() === '') continue
     const key = String(username).trim().toLowerCase()
     const unreadRaw = row[colIndex('G')]
-    const unread = unreadRaw == null || unreadRaw === '' ? Infinity : Number(unreadRaw)
+    const unreadStr = unreadRaw == null ? '' : String(unreadRaw).trim()
+    // A blank count means fully compliant (0 unread), not missing data —
+    // this export leaves it blank exactly when Compliance Status says
+    // "Compliant" rather than "Non Compliant N". Only a genuinely
+    // unparseable non-blank value counts as "no data" (Infinity).
+    let unread
+    if (unreadStr === '') {
+      unread = 0
+    } else {
+      const parsed = Number(unreadStr)
+      unread = Number.isNaN(parsed) ? Infinity : parsed
+    }
     const candidate = { lastUpToDate: parseDate(row[colIndex('D')]), unread }
 
     const existing = byUsername.get(key)
